@@ -1,0 +1,1264 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LUMIÈRE 관리자</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#0F0E0D;--panel:#1A1816;--card:#222019;--border:#333028;
+  --rose:#C9956B;--rose-d:#8B5E3C;--rose-l:#E8C5A8;
+  --text:#E8E2DA;--muted:#8A8278;--success:#5C9970;--danger:#C05050;--info:#4A7AB5;
+}
+body{font-family:'Montserrat',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+
+/* LOGIN */
+#login-screen{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:9999}
+.login-box{background:var(--panel);border:1px solid var(--border);padding:3rem 2.5rem;width:360px;text-align:center}
+.login-logo{font-family:'Cormorant Garamond',serif;font-size:1.8rem;font-weight:600;letter-spacing:.12em;margin-bottom:.3rem}
+.login-logo span{color:var(--rose)}
+.login-sub{font-size:.65rem;letter-spacing:.25em;text-transform:uppercase;color:var(--muted);margin-bottom:2.5rem}
+.login-box label{display:block;font-size:.6rem;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin-bottom:.5rem;text-align:left}
+.login-box input{width:100%;padding:.75rem 1rem;background:var(--card);border:1px solid var(--border);color:var(--text);font-size:.85rem;outline:none;transition:border-color .2s;font-family:inherit;margin-bottom:1.2rem}
+.login-box input:focus{border-color:var(--rose)}
+.login-btn{width:100%;padding:.85rem;background:var(--rose);color:#fff;border:none;font-size:.65rem;letter-spacing:.2em;text-transform:uppercase;cursor:pointer;transition:background .2s;font-family:inherit;margin-top:.3rem}
+.login-btn:hover{background:var(--rose-d)}
+.login-error{font-size:.72rem;color:var(--danger);margin-top:.8rem;display:none}
+
+/* ADMIN LAYOUT */
+#admin-app{display:none;min-height:100vh}
+.admin-header{position:fixed;top:0;left:0;right:0;height:56px;background:var(--panel);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 1.5rem;gap:1.5rem;z-index:100}
+.admin-logo{font-family:'Cormorant Garamond',serif;font-size:1.3rem;font-weight:600;letter-spacing:.1em}
+.admin-logo span{color:var(--rose)}
+.admin-logo small{font-family:'Montserrat',sans-serif;font-size:.55rem;letter-spacing:.15em;text-transform:uppercase;color:var(--muted);margin-left:.5rem}
+.header-spacer{flex:1}
+.header-btn{font-size:.62rem;letter-spacing:.15em;text-transform:uppercase;padding:.45rem 1rem;background:transparent;color:var(--muted);border:1px solid var(--border);cursor:pointer;transition:all .2s;font-family:inherit}
+.header-btn:hover{color:var(--text);border-color:var(--rose)}
+.header-btn.danger{border-color:var(--danger);color:var(--danger)}
+.header-btn.danger:hover{background:var(--danger);color:#fff}
+.admin-body{display:flex;padding-top:56px;min-height:100vh}
+.sidebar{width:200px;background:var(--panel);border-right:1px solid var(--border);padding:1.5rem 0;position:fixed;top:56px;bottom:0;overflow-y:auto}
+.sidebar-section{padding:.5rem 1.2rem .3rem;font-size:.55rem;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);margin-top:.8rem}
+.sidebar-item{display:flex;align-items:center;gap:.7rem;padding:.7rem 1.4rem;font-size:.72rem;color:var(--muted);cursor:pointer;transition:all .2s;border-left:2px solid transparent}
+.sidebar-item:hover{color:var(--text);background:rgba(201,149,107,.06)}
+.sidebar-item.active{color:var(--rose);border-left-color:var(--rose);background:rgba(201,149,107,.08)}
+.sidebar-icon{font-size:1rem;width:20px;text-align:center}
+.admin-content{margin-left:200px;flex:1;padding:2rem;min-width:0}
+.section{display:none}
+.section.active{display:block}
+.panel-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.8rem;flex-wrap:wrap;gap:1rem}
+.panel-title{font-family:'Cormorant Garamond',serif;font-size:1.5rem;font-weight:400}
+.panel-title span{color:var(--rose)}
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-bottom:2rem}
+.stat-card{background:var(--card);border:1px solid var(--border);padding:1.2rem 1.4rem}
+.stat-label{font-size:.58rem;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin-bottom:.5rem}
+.stat-val{font-size:1.6rem;font-weight:500;color:var(--text)}
+.stat-sub{font-size:.65rem;color:var(--muted);margin-top:.3rem}
+.action-btn{font-size:.62rem;letter-spacing:.14em;text-transform:uppercase;padding:.55rem 1.1rem;border:none;cursor:pointer;transition:background .2s;font-family:inherit}
+.action-btn.primary{background:var(--rose);color:#fff}
+.action-btn.primary:hover{background:var(--rose-d)}
+.action-btn.secondary{background:var(--card);color:var(--text);border:1px solid var(--border)}
+.action-btn.secondary:hover{border-color:var(--rose);color:var(--rose)}
+.action-btn.danger{background:transparent;color:var(--danger);border:1px solid var(--danger)}
+.action-btn.danger:hover{background:var(--danger);color:#fff}
+.action-btn.success{background:var(--success);color:#fff}
+.action-btn.success:hover{opacity:.85}
+.table-wrap{background:var(--card);border:1px solid var(--border);overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.73rem}
+th{padding:.8rem 1rem;text-align:left;font-size:.58rem;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--border);background:var(--panel);white-space:nowrap}
+td{padding:.8rem 1rem;border-bottom:1px solid var(--border);color:var(--text);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:rgba(255,255,255,.02)}
+.badge{display:inline-block;font-size:.55rem;letter-spacing:.1em;text-transform:uppercase;padding:.2rem .55rem}
+.badge-rose{background:rgba(201,149,107,.2);color:var(--rose-l)}
+.badge-green{background:rgba(92,153,112,.2);color:#8CC9A0}
+.badge-gray{background:rgba(138,130,120,.15);color:var(--muted)}
+.form-card{background:var(--card);border:1px solid var(--border);padding:2rem;margin-bottom:1.5rem}
+.form-section-title{font-size:.62rem;letter-spacing:.2em;text-transform:uppercase;color:var(--rose);margin-bottom:1.2rem;padding-bottom:.6rem;border-bottom:1px solid var(--border)}
+.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1.2rem;margin-bottom:1.2rem}
+.form-group{display:flex;flex-direction:column;gap:.45rem}
+.form-group label{font-size:.58rem;letter-spacing:.15em;text-transform:uppercase;color:var(--muted)}
+.form-group input,.form-group select,.form-group textarea{padding:.65rem .9rem;background:var(--bg);border:1px solid var(--border);color:var(--text);font-size:.8rem;outline:none;transition:border-color .2s;font-family:inherit;resize:vertical}
+.form-group input:focus,.form-group select:focus,.form-group textarea:focus{border-color:var(--rose)}
+.form-group textarea{min-height:80px}
+.form-group select option{background:var(--bg)}
+.img-upload-area{border:2px dashed var(--border);padding:2rem;text-align:center;cursor:pointer;transition:border-color .2s;position:relative;background:var(--bg)}
+.img-upload-area:hover{border-color:var(--rose)}
+.img-upload-area input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.img-preview{max-width:200px;max-height:160px;object-fit:cover;margin:0 auto .8rem;display:block;border:1px solid var(--border)}
+.img-upload-label{font-size:.7rem;color:var(--muted);display:block;pointer-events:none}
+.notice{background:rgba(201,149,107,.08);border:1px solid rgba(201,149,107,.25);padding:.9rem 1.1rem;font-size:.73rem;color:var(--rose-l);margin-bottom:1.5rem;line-height:1.7}
+.notice strong{color:var(--rose)}
+.member-chip{display:inline-block;font-size:.6rem;padding:.2rem .5rem;background:rgba(74,122,181,.2);color:#8AB4D8;border-radius:2px}
+.text-edit-row{display:flex;align-items:flex-start;gap:1rem;padding:1rem 0;border-bottom:1px solid var(--border)}
+.text-edit-row:last-child{border-bottom:none}
+.text-edit-key{font-size:.62rem;letter-spacing:.12em;color:var(--muted);width:200px;flex-shrink:0;padding-top:.4rem}
+.text-edit-val{flex:1}
+.text-edit-val input,.text-edit-val textarea{width:100%;padding:.6rem .8rem;background:var(--bg);border:1px solid var(--border);color:var(--text);font-size:.78rem;font-family:inherit;outline:none;transition:border-color .2s;resize:vertical}
+.text-edit-val input:focus,.text-edit-val textarea:focus{border-color:var(--rose)}
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:500;align-items:center;justify-content:center}
+.modal-overlay.open{display:flex}
+.modal{background:var(--panel);border:1px solid var(--border);width:560px;max-width:95vw;max-height:90vh;overflow-y:auto}
+.modal-header{padding:1.2rem 1.5rem;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+.modal-header h3{font-family:'Cormorant Garamond',serif;font-size:1.2rem;font-weight:400}
+.modal-close{background:none;border:none;color:var(--muted);font-size:1.1rem;cursor:pointer;transition:color .2s}
+.modal-close:hover{color:var(--text)}
+.modal-body{padding:1.5rem}
+.modal-footer{padding:1rem 1.5rem;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:.8rem}
+.a-toast{position:fixed;bottom:2rem;right:2rem;background:var(--card);border:1px solid var(--border);color:var(--text);padding:.8rem 1.3rem;font-size:.73rem;z-index:9999;transform:translateY(80px);opacity:0;transition:all .3s;pointer-events:none;border-left:3px solid var(--rose)}
+.a-toast.show{transform:translateY(0);opacity:1}
+.slide-card{background:var(--bg);border:1px solid var(--border);padding:1.2rem;margin-bottom:1rem}
+.slide-card-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem}
+.slide-card-title{font-size:.65rem;letter-spacing:.15em;text-transform:uppercase;color:var(--muted)}
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:var(--muted)}
+/* Multi-image upload */
+.img-upload-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin-top:.8rem}
+.img-upload-slot{position:relative;border:2px dashed var(--border);background:var(--bg);transition:border-color .2s;cursor:pointer}
+.img-upload-slot:hover{border-color:var(--rose)}
+.img-upload-slot input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.img-slot-preview{width:100%;aspect-ratio:1;object-fit:cover;display:none}
+.img-slot-placeholder{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:1.5rem .5rem;gap:.4rem;pointer-events:none}
+.img-slot-placeholder .slot-icon{font-size:1.5rem}
+.img-slot-placeholder .slot-label{font-size:.6rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);text-align:center}
+.img-slot-placeholder .slot-tag{font-size:.55rem;color:var(--rose);letter-spacing:.08em}
+.img-slot-remove{position:absolute;top:.4rem;right:.4rem;width:22px;height:22px;background:var(--danger);color:#fff;border:none;cursor:pointer;font-size:.8rem;display:none;align-items:center;justify-content:center;z-index:2;line-height:1}
+.img-upload-slot.has-image .img-slot-preview{display:block}
+.img-upload-slot.has-image .img-slot-placeholder{display:none}
+.img-upload-slot.has-image .img-slot-remove{display:flex}
+/* Detail editor */
+.detail-textarea{width:100%;min-height:200px;padding:1rem;background:var(--bg);border:1px solid var(--border);color:var(--text);font-size:.78rem;font-family:'Montserrat',sans-serif;outline:none;resize:vertical;line-height:1.7}
+.detail-textarea:focus{border-color:var(--rose)}
+.detail-toolbar{display:flex;gap:.4rem;flex-wrap:wrap;padding:.7rem;background:var(--bg);border:1px solid var(--border);border-bottom:none}
+.detail-tool-btn{padding:.3rem .6rem;font-size:.62rem;letter-spacing:.08em;background:var(--card);border:1px solid var(--border);color:var(--muted);cursor:pointer;font-family:inherit;transition:all .2s}
+.detail-tool-btn:hover{color:var(--text);border-color:var(--rose)}
+.detail-preview-box{margin-top:.8rem;padding:1.2rem;background:var(--bg);border:1px solid var(--border);font-size:.8rem;line-height:1.8;color:var(--text);display:none}
+.detail-preview-box h3,.detail-preview-box h4{font-family:'Cormorant Garamond',serif;margin:.8rem 0 .4rem;color:var(--rose-l)}
+.detail-preview-box ul,.detail-preview-box ol{padding-left:1.4rem;margin:.4rem 0}
+.detail-preview-box hr{border:none;border-top:1px solid var(--border);margin:.8rem 0}
+.detail-preview-box strong{color:var(--rose-l)}
+.detail-tabs{display:flex;gap:0;margin-top:.8rem}
+.detail-tab-btn{padding:.5rem 1rem;font-size:.6rem;letter-spacing:.12em;text-transform:uppercase;background:var(--card);border:1px solid var(--border);color:var(--muted);cursor:pointer;font-family:inherit;transition:all .2s}
+.detail-tab-btn.active{background:var(--rose);color:#fff;border-color:var(--rose)}
+.detail-tab-btn:first-child{border-right:none}
+/* Reviews */
+.review-card{background:var(--bg);border:1px solid var(--border);padding:1rem 1.2rem;margin-bottom:.8rem}
+.review-card-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:.5rem}
+.review-card-name{font-size:.72rem;font-weight:500}
+.review-card-date{font-size:.6rem;color:var(--muted)}
+.review-card-stars{color:var(--rose);font-size:.85rem;margin-bottom:.3rem}
+.review-card-text{font-size:.72rem;color:var(--muted);line-height:1.6}
+.review-avg-display{display:flex;align-items:center;gap:.8rem;padding:.8rem 1rem;background:rgba(201,149,107,.06);border:1px solid rgba(201,149,107,.2);margin-bottom:1.2rem}
+.review-avg-score{font-size:2rem;font-weight:600;color:var(--rose);font-family:'Cormorant Garamond',serif}
+.review-avg-stars{font-size:1rem;color:var(--rose);letter-spacing:.1em}
+.review-avg-count{font-size:.65rem;color:var(--muted)}
+.add-review-form{background:var(--card);border:1px solid var(--border);padding:1.2rem;margin-bottom:1.2rem}
+.add-review-form-title{font-size:.62rem;letter-spacing:.18em;text-transform:uppercase;color:var(--rose);margin-bottom:1rem}
+.review-star-input{display:flex;gap:.2rem;margin:.4rem 0 .8rem}
+.review-star-input .s{font-size:1.4rem;cursor:pointer;color:var(--border);transition:color .15s;user-select:none}
+.review-star-input .s.on{color:var(--rose)}
+.prod-select-for-review{padding:.55rem .9rem;background:var(--bg);border:1px solid var(--border);color:var(--text);font-size:.75rem;outline:none;font-family:inherit;min-width:200px}
+.prod-select-for-review:focus{border-color:var(--rose)}
+.review-bar-row{display:flex;align-items:center;gap:.6rem;margin-bottom:.25rem}
+.review-bar-label{font-size:.62rem;color:var(--muted);width:30px;text-align:right}
+.review-bar-bg{flex:1;height:6px;background:var(--border)}
+.review-bar-fill{height:100%;background:var(--rose);transition:width .4s}
+.review-bar-count{font-size:.6rem;color:var(--muted);width:20px}
+@media(max-width:900px){
+  .sidebar{display:none}
+  .admin-content{margin-left:0}
+  .stats-row{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login-screen">
+  <div class="login-box">
+    <div class="login-logo">LUMIÈRE<span>•</span></div>
+    <div class="login-sub">관리자 패널</div>
+    <label>비밀번호</label>
+    <input type="password" id="admin-pw" placeholder="비밀번호 입력" onkeydown="if(event.key==='Enter')doLogin()">
+    <button class="login-btn" onclick="doLogin()">관리자 로그인</button>
+    <div class="login-error" id="login-error">비밀번호가 올바르지 않습니다</div>
+  </div>
+</div>
+
+<!-- ADMIN APP -->
+<div id="admin-app">
+  <div class="admin-header">
+    <div class="admin-logo">LUMIÈRE<span>•</span><small>Admin</small></div>
+    <div class="header-spacer"></div>
+    <button class="header-btn" onclick="window.open('index.html','_blank')">🌐 사이트 보기</button>
+    <button class="header-btn" onclick="exportData()">💾 데이터 내보내기</button>
+    <button class="header-btn danger" onclick="doLogout()">로그아웃</button>
+  </div>
+
+  <div class="admin-body">
+    <div class="sidebar">
+      <div class="sidebar-section">대시보드</div>
+      <div class="sidebar-item active" onclick="switchSection('dashboard',this)"><span class="sidebar-icon">📊</span>현황 요약</div>
+      <div class="sidebar-section">콘텐츠 관리</div>
+      <div class="sidebar-item" onclick="switchSection('products',this)"><span class="sidebar-icon">🧴</span>제품 관리</div>
+      <div class="sidebar-item" onclick="switchSection('hero',this)"><span class="sidebar-icon">🖼️</span>히어로 배너</div>
+      <div class="sidebar-item" onclick="switchSection('news',this)"><span class="sidebar-icon">📰</span>뉴스 관리</div>
+      <div class="sidebar-item" onclick="switchSection('texts',this)"><span class="sidebar-icon">✏️</span>텍스트 편집</div>
+      <div class="sidebar-section">리뷰 관리</div>
+      <div class="sidebar-item" onclick="switchSection('reviews',this)"><span class="sidebar-icon">⭐</span>별점 관리</div>
+      <div class="sidebar-section">회원 관리</div>
+      <div class="sidebar-item" onclick="switchSection('members',this)"><span class="sidebar-icon">👥</span>회원 목록</div>
+      <div class="sidebar-section">설정</div>
+      <div class="sidebar-item" onclick="switchSection('settings',this)"><span class="sidebar-icon">⚙️</span>사이트 설정</div>
+    </div>
+
+    <div class="admin-content">
+
+      <!-- DASHBOARD -->
+      <div class="section active" id="sec-dashboard">
+        <div class="panel-header">
+          <h2 class="panel-title">현황 <span>요약</span></h2>
+          <button class="action-btn secondary" onclick="refreshDashboard()">새로고침</button>
+        </div>
+        <div class="stats-row" id="stats-row"></div>
+        <div class="notice">
+          <strong>💡 관리자 안내</strong><br>
+          변경사항은 즉시 <strong>localStorage</strong>에 저장되어 사이트(index.html)에 바로 반영됩니다.<br>
+          제품 이미지를 업로드하면 사이트 메인에도 자동으로 표시됩니다.
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>항목</th><th>저장 키</th><th>데이터 크기</th><th>상태</th></tr></thead>
+            <tbody id="storage-table"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- PRODUCTS -->
+      <div class="section" id="sec-products">
+        <div class="panel-header">
+          <h2 class="panel-title">제품 <span>관리</span></h2>
+          <div style="display:flex;gap:.7rem">
+            <button class="action-btn secondary" onclick="switchProdTab('list')">목록 보기</button>
+            <button class="action-btn primary" onclick="switchProdTab('add')">+ 제품 추가</button>
+          </div>
+        </div>
+        <div id="prod-tab-list">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>이미지</th><th>제품명</th><th>카테고리</th><th>판매가</th><th>원가</th><th>뱃지</th><th>별점</th><th>상세</th><th>관리</th></tr></thead>
+              <tbody id="prod-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+        <div id="prod-tab-add" style="display:none">
+          <div class="form-card">
+            <div class="form-section-title">기본 정보</div>
+            <div class="form-grid">
+              <div class="form-group"><label>제품명 *</label><input type="text" id="p-name" placeholder="예: 글로우 세럼"></div>
+              <div class="form-group"><label>서브타이틀 *</label><input type="text" id="p-sub" placeholder="간단한 설명"></div>
+              <div class="form-group"><label>카테고리 *</label>
+                <select id="p-cat"><option>스킨케어</option><option>메이크업</option><option>바디케어</option><option>헤어케어</option><option>선케어</option><option>세트</option></select>
+              </div>
+              <div class="form-group"><label>뱃지 (선택)</label>
+                <select id="p-badge"><option value="">없음</option><option>BEST</option><option>NEW</option><option>SALE</option><option>인기</option></select>
+              </div>
+              <div class="form-group"><label>판매가 (원) *</label><input type="number" id="p-price" placeholder="65000"></div>
+              <div class="form-group"><label>원가 (0=미표시)</label><input type="number" id="p-orig" placeholder="89000"></div>
+              <div class="form-group"><label>이모지 (이미지 없을 때)</label><input type="text" id="p-emoji" placeholder="✨" maxlength="4"></div>
+              <div class="form-group"><label>배경색</label><input type="color" id="p-bg" value="#FEF9F0"></div>
+            </div>
+            <div class="form-section-title" style="margin-top:1.5rem">제품 이미지 (최대 3장)</div>
+            <div style="font-size:.65rem;color:var(--muted);margin-bottom:.8rem">첫 번째 이미지가 대표 이미지로 사용됩니다. 사이트 메인·상세 페이지에 바로 반영됩니다.</div>
+            <div class="img-upload-grid">
+              <div class="img-upload-slot" id="img-slot-0">
+                <input type="file" accept="image/*" onchange="handleMultiImgUpload(this,0)">
+                <img class="img-slot-preview" id="img-prev-0">
+                <button class="img-slot-remove" onclick="removeSlotImg(event,0)">✕</button>
+                <div class="img-slot-placeholder"><span class="slot-icon">🖼️</span><span class="slot-label">대표 이미지</span><span class="slot-tag">필수 · 메인 노출</span></div>
+              </div>
+              <div class="img-upload-slot" id="img-slot-1">
+                <input type="file" accept="image/*" onchange="handleMultiImgUpload(this,1)">
+                <img class="img-slot-preview" id="img-prev-1">
+                <button class="img-slot-remove" onclick="removeSlotImg(event,1)">✕</button>
+                <div class="img-slot-placeholder"><span class="slot-icon">➕</span><span class="slot-label">서브 이미지 1</span><span class="slot-tag">선택 · 상세 노출</span></div>
+              </div>
+              <div class="img-upload-slot" id="img-slot-2">
+                <input type="file" accept="image/*" onchange="handleMultiImgUpload(this,2)">
+                <img class="img-slot-preview" id="img-prev-2">
+                <button class="img-slot-remove" onclick="removeSlotImg(event,2)">✕</button>
+                <div class="img-slot-placeholder"><span class="slot-icon">➕</span><span class="slot-label">서브 이미지 2</span><span class="slot-tag">선택 · 상세 노출</span></div>
+              </div>
+            </div>
+            <input type="hidden" id="p-img-0">
+            <input type="hidden" id="p-img-1">
+            <input type="hidden" id="p-img-2">
+            <div class="form-section-title" style="margin-top:2rem">제품 상세 페이지</div>
+            <div style="font-size:.65rem;color:var(--muted);margin-bottom:.5rem">HTML 태그 사용 가능: &lt;h3&gt;, &lt;h4&gt;, &lt;p&gt;, &lt;ul&gt;, &lt;li&gt;, &lt;strong&gt;, &lt;hr&gt;</div>
+            <div class="detail-tabs">
+              <button class="detail-tab-btn active" onclick="switchDetailTab('edit',this)">✏️ 편집</button>
+              <button class="detail-tab-btn" onclick="switchDetailTab('preview',this)">👁️ 미리보기</button>
+            </div>
+            <div style="margin-top:.4rem">
+              <div class="detail-toolbar">
+                <button class="detail-tool-btn" onclick="insertDetailTag('h3')">H3 제목</button>
+                <button class="detail-tool-btn" onclick="insertDetailTag('h4')">H4 소제목</button>
+                <button class="detail-tool-btn" onclick="insertDetailTag('p')">단락</button>
+                <button class="detail-tool-btn" onclick="insertDetailTag('ul-li')">목록</button>
+                <button class="detail-tool-btn" onclick="insertDetailTag('strong')"><b>굵게</b></button>
+                <button class="detail-tool-btn" onclick="insertDetailTag('hr')">구분선</button>
+                <button class="detail-tool-btn" onclick="insertDetailSnippet('ingredients')">성분표 템플릿</button>
+                <button class="detail-tool-btn" onclick="insertDetailSnippet('howto')">사용법 템플릿</button>
+              </div>
+              <textarea class="detail-textarea" id="p-detail" placeholder="제품 상세 내용을 입력하세요."></textarea>
+              <div class="detail-preview-box" id="p-detail-preview"></div>
+            </div>
+            <input type="hidden" id="p-edit-id">
+            <div style="display:flex;gap:.8rem;margin-top:1.8rem">
+              <button class="action-btn primary" onclick="saveProd()">저장하기</button>
+              <button class="action-btn secondary" onclick="resetProdForm();switchProdTab('list')">취소</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- HERO -->
+      <div class="section" id="sec-hero">
+        <div class="panel-header">
+          <h2 class="panel-title">히어로 <span>배너</span></h2>
+          <button class="action-btn primary" onclick="addHeroSlide()">+ 슬라이드 추가</button>
+        </div>
+        <div id="hero-slides-editor"></div>
+        <button class="action-btn success" onclick="saveHero()" style="margin-top:1rem">💾 전체 저장</button>
+      </div>
+
+      <!-- NEWS -->
+      <div class="section" id="sec-news">
+        <div class="panel-header">
+          <h2 class="panel-title">뉴스 <span>관리</span></h2>
+          <button class="action-btn primary" onclick="addNewsItem()">+ 뉴스 추가</button>
+        </div>
+        <div id="news-editor"></div>
+        <button class="action-btn success" onclick="saveNews()" style="margin-top:1rem">💾 전체 저장</button>
+      </div>
+
+      <!-- TEXTS -->
+      <div class="section" id="sec-texts">
+        <div class="panel-header">
+          <h2 class="panel-title">텍스트 <span>편집</span></h2>
+          <button class="action-btn success" onclick="saveTextsAdmin()">💾 저장하기</button>
+        </div>
+        <div class="form-card">
+          <div class="form-section-title">베스트셀러 섹션</div>
+          <div id="texts-editor-main"></div>
+          <div class="form-section-title" style="margin-top:1.5rem">큐레이션 섹션</div>
+          <div id="texts-editor-cur"></div>
+          <div class="form-section-title" style="margin-top:1.5rem">푸터 정보</div>
+          <div id="texts-editor-footer"></div>
+          <div class="form-section-title" style="margin-top:1.5rem">마퀴 텍스트</div>
+          <div id="texts-editor-marquee"></div>
+        </div>
+      </div>
+
+      <!-- REVIEWS -->
+      <div class="section" id="sec-reviews">
+        <div class="panel-header">
+          <h2 class="panel-title">별점 <span>관리</span></h2>
+          <div style="display:flex;gap:.7rem;align-items:center">
+            <select class="prod-select-for-review" id="review-prod-select" onchange="renderReviews()">
+              <option value="">— 제품 선택 —</option>
+            </select>
+            <button class="action-btn primary" onclick="openAddReviewForm()">+ 리뷰 추가</button>
+          </div>
+        </div>
+        <div class="add-review-form" id="add-review-form" style="display:none">
+          <div class="add-review-form-title">새 리뷰 작성 / 수정</div>
+          <div class="form-grid">
+            <div class="form-group"><label>작성자 이름</label><input type="text" id="rv-name" placeholder="예: 김지은"></div>
+            <div class="form-group"><label>작성 날짜</label><input type="text" id="rv-date" placeholder="2025.03.15"></div>
+          </div>
+          <div class="form-group" style="margin-bottom:1rem">
+            <label>별점</label>
+            <div class="review-star-input" id="rv-star-input">
+              <span class="s" onclick="setReviewStar(1)">★</span>
+              <span class="s" onclick="setReviewStar(2)">★</span>
+              <span class="s" onclick="setReviewStar(3)">★</span>
+              <span class="s" onclick="setReviewStar(4)">★</span>
+              <span class="s" onclick="setReviewStar(5)">★</span>
+            </div>
+          </div>
+          <div class="form-group" style="margin-bottom:1.2rem">
+            <label>리뷰 내용</label>
+            <textarea id="rv-text" rows="3" style="padding:.65rem .9rem;background:var(--bg);border:1px solid var(--border);color:var(--text);font-size:.8rem;outline:none;font-family:inherit;resize:vertical;width:100%;transition:border-color .2s" placeholder="리뷰 내용을 입력하세요..."></textarea>
+          </div>
+          <input type="hidden" id="rv-edit-idx">
+          <div style="display:flex;gap:.8rem">
+            <button class="action-btn primary" onclick="saveReview()">저장</button>
+            <button class="action-btn secondary" onclick="closeAddReviewForm()">취소</button>
+          </div>
+        </div>
+        <div id="review-stats-wrap" style="display:none">
+          <div class="review-avg-display">
+            <div>
+              <div class="review-avg-score" id="rv-avg-score">0.0</div>
+              <div class="review-avg-stars" id="rv-avg-stars">☆☆☆☆☆</div>
+              <div class="review-avg-count" id="rv-avg-count">리뷰 0개</div>
+            </div>
+            <div style="flex:1;padding-left:1.5rem" id="rv-bar-chart"></div>
+          </div>
+        </div>
+        <div id="review-empty" style="text-align:center;padding:3rem;color:var(--muted);font-size:.75rem">제품을 선택하면 리뷰를 관리할 수 있습니다</div>
+        <div id="review-list"></div>
+      </div>
+
+      <!-- MEMBERS -->
+      <div class="section" id="sec-members">
+        <div class="panel-header">
+          <h2 class="panel-title">회원 <span>목록</span></h2>
+          <div style="display:flex;gap:.7rem;align-items:center">
+            <span id="member-count" style="font-size:.7rem;color:var(--muted)"></span>
+            <button class="action-btn danger" onclick="clearMembers()">전체 삭제</button>
+          </div>
+        </div>
+        <div class="notice"><strong>🔒 개인정보 보호</strong> — 실제 운영 시 비밀번호는 bcrypt로 해시 저장해야 합니다.</div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>이름</th><th>이메일</th><th>피부타입</th><th>가입일</th><th>마케팅</th><th>관리</th></tr></thead>
+            <tbody id="members-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- SETTINGS -->
+      <div class="section" id="sec-settings">
+        <div class="panel-header"><h2 class="panel-title">사이트 <span>설정</span></h2></div>
+        <div class="form-card">
+          <div class="form-section-title">비밀번호 변경</div>
+          <div class="form-grid">
+            <div class="form-group"><label>현재 비밀번호</label><input type="password" id="s-cur-pw"></div>
+            <div class="form-group"><label>새 비밀번호</label><input type="password" id="s-new-pw"></div>
+            <div class="form-group"><label>새 비밀번호 확인</label><input type="password" id="s-new-pw2"></div>
+          </div>
+          <button class="action-btn primary" onclick="changeAdminPw()">비밀번호 변경</button>
+        </div>
+        <div class="form-card">
+          <div class="form-section-title">데이터 관리</div>
+          <div style="display:flex;gap:1rem;flex-wrap:wrap">
+            <button class="action-btn secondary" onclick="exportData()">📥 JSON 내보내기</button>
+            <button class="action-btn secondary" onclick="document.getElementById('import-file').click()">📤 JSON 가져오기</button>
+            <input type="file" id="import-file" accept=".json" style="display:none" onchange="importData(this)">
+            <button class="action-btn danger" onclick="resetAllData()">🗑️ 전체 초기화</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal-overlay">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="modal-title">확인</h3>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body" id="modal-body"></div>
+    <div class="modal-footer">
+      <button class="action-btn secondary" onclick="closeModal()">취소</button>
+      <button class="action-btn danger" id="modal-confirm">확인</button>
+    </div>
+  </div>
+</div>
+
+<div class="a-toast" id="a-toast"></div>
+
+<!-- Firebase SDK -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+  import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+  const firebaseConfig = {
+    apiKey: "AIzaSyD4IgbQ0jgLTY2FVH66chIShiPCEw4OX-Q",
+    authDomain: "project-6166891707931858637.firebaseapp.com",
+    projectId: "project-6166891707931858637",
+    storageBucket: "project-6166891707931858637.firebasestorage.app",
+    messagingSenderId: "991699557398",
+    appId: "1:991699557398:web:037a5662e1c3a137696937",
+    measurementId: "G-CKNHXLMHYM"
+  };
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+  window._db = db;
+  window._fsDoc = doc;
+  window._fsGetDoc = getDoc;
+  window._fsSetDoc = setDoc;
+  window._fsDeleteDoc = deleteDoc;
+  window._fsCollection = collection;
+  window._fsGetDocs = getDocs;
+  window.dispatchEvent(new Event('firebaseReady'));
+</script>
+
+<script>
+/* ============================================================
+   DATA LAYER — Firebase Firestore
+   ============================================================ */
+const ADMIN_PW_KEY = 'lumiere_admin_pw';
+const DEFAULT_PW   = 'q1234q';
+
+const DEFAULT_PRODUCTS = [
+  { id:1, name:'글로우 앰플 세럼', sub:'72시간 집중 수분 & 광채 부스터', cat:'스킨케어', badge:'BEST', price:68000, orig:89000, emoji:'✨', bg:'#FEF9F0', images:[], detail:'<h3>제품 특징</h3><p>히알루론산 5중 복합체로 피부 깊숙이 수분을 채워 72시간 촉촉함을 유지합니다.</p><ul><li>히알루론산 5중 복합체</li><li>나이아신아마이드 5%</li><li>비건 인증 성분</li></ul>' },
+  { id:2, name:'벨벳 립 틴트', sub:'12시간 지속 컬러 & 보습', cat:'메이크업', badge:'NEW', price:32000, orig:0, emoji:'💄', bg:'#FFF0F3', images:[], detail:'<h3>제품 특징</h3><p>부드러운 벨벳 질감으로 입술을 촉촉하게 가꿔주며 12시간 발색이 지속됩니다.</p>' },
+  { id:3, name:'클라우드 선크림 SPF50+', sub:'산뜻한 무기자차 & 수분 케어', cat:'선케어', badge:'BEST', price:45000, orig:0, emoji:'☁️', bg:'#F0F8FF', images:[], detail:'<h3>제품 특징</h3><p>SPF50+ PA++++ 자외선 차단과 동시에 피부에 수분을 공급합니다.</p>' },
+  { id:4, name:'실크 바디 로션', sub:'24시간 보습 & 피부 결 개선', cat:'바디케어', badge:'', price:39000, orig:0, emoji:'🌸', bg:'#FFF5EE', images:[], detail:'' },
+  { id:5, name:'퍼펙션 파운데이션', sub:'세미매트 피부 표현 & 커버리지', cat:'메이크업', badge:'', price:58000, orig:75000, emoji:'🌟', bg:'#FFFDF5', images:[], detail:'' },
+  { id:6, name:'딥 클렌징 폼', sub:'모공 케어 & 피지 조절', cat:'스킨케어', badge:'', price:28000, orig:0, emoji:'🫧', bg:'#F0FFF0', images:[], detail:'' },
+  { id:7, name:'헤어 트리트먼트 마스크', sub:'손상 모발 집중 케어 5in1', cat:'헤어케어', badge:'NEW', price:42000, orig:0, emoji:'💆', bg:'#F5F0FF', images:[], detail:'' },
+  { id:8, name:'스킨케어 스타터 세트', sub:'베스트 4종 구성 · 입문용', cat:'세트', badge:'SALE', price:89000, orig:145000, emoji:'🎁', bg:'#FFF8F0', images:[], detail:'' },
+];
+const DEFAULT_HERO = [
+  { tag:'New Collection', title:'빛나는 피부를 위한<br><em>매일의 의식</em>', desc:'피부과 전문의가 설계한 LUMIÈRE 스킨케어 루틴으로 당신의 아침을 시작하세요', emoji:'✨', bg:'radial-gradient(135deg,#1A1614,#2D2926)', image:'' },
+  { tag:'Best Seller', title:'72시간 지속되는<br><em>수분 혁명</em>', desc:'히알루론산 5중 복합체가 피부 깊숙이 스며들어 촉촉한 피부를 완성합니다', emoji:'💧', bg:'radial-gradient(135deg,#0D1F2D,#1A3040)', image:'' },
+  { tag:'Spring Collection', title:'봄을 닮은<br><em>생기있는 피부</em>', desc:'자연에서 얻은 원료와 첨단 기술의 만남, LUMIÈRE 스프링 에디션', emoji:'🌸', bg:'radial-gradient(135deg,#2D1A2A,#1A0D1F)', image:'' },
+];
+const DEFAULT_NEWS = [
+  { tag:'이벤트', date:'2025.03.15', title:'봄 신제품 론칭 기념 특별 할인 이벤트', emoji:'🌸', image:'' },
+  { tag:'뷰티 팁', date:'2025.03.10', title:'봄 환절기 피부 관리 완벽 가이드', emoji:'💧', image:'' },
+  { tag:'공지', date:'2025.03.05', title:'LUMIÈRE 리뉴얼 패키지 출시 안내', emoji:'📦', image:'' },
+];
+const DEFAULT_TEXTS = {
+  'txt-bestseller-tag':'Best Sellers','txt-bestseller-title':'지금 가장 <em>사랑받는</em> 제품',
+  'txt-bestseller-sub':'피부과 전문의가 인정한 LUMIÈRE의 시그니처 라인',
+  'txt-curation-tag':'My Skin Curation','txt-curation-title':'나만을 위한<br><em>스킨케어 루틴</em>',
+  'txt-curation-body':'피부 타입과 고민에 맞춰 전문가가 큐레이션한 나만의 루틴. 매일 반복되는 의식처럼, 피부를 가꾸는 시간을 특별하게 만들어드립니다.',
+  'txt-footer-desc':'빛나는 피부, 매일의 의식.\n자연과 과학이 만나 탄생한 프리미엄 화장품 브랜드',
+  'txt-footer-biz':'사업자 등록번호: 000-00-00000\n대표이사: 홍길동\n서울특별시 강남구 테헤란로 123',
+  'txt-footer-tel':'02-1234-5678','txt-footer-email':'lumiere@beauty.co.kr',
+  'txt-marquee':'FREE SHIPPING · VEGAN · CRUELTY FREE · DERMATOLOGIST TESTED · K-BEAUTY · LUMIÈRE BEAUTY',
+};
+
+// 메모리 캐시
+let _cache = { products:null, hero:null, news:null, texts:null, reviews:null, members:null };
+
+async function _fsGet(name, def) {
+  try {
+    const snap = await window._fsGetDoc(window._fsDoc(window._db, 'lumiere', name));
+    if (snap.exists()) return snap.data().value ?? def;
+  } catch(e) { console.warn('Firestore read:', e); }
+  return def;
+}
+async function _fsSave(name, value) {
+  try { await window._fsSetDoc(window._fsDoc(window._db, 'lumiere', name), { value }); }
+  catch(e) { console.warn('Firestore write:', e); }
+}
+
+async function preloadAdminData() {
+  const [products, hero, news, texts, reviews] = await Promise.all([
+    _fsGet('products', DEFAULT_PRODUCTS),
+    _fsGet('hero', DEFAULT_HERO),
+    _fsGet('news', DEFAULT_NEWS),
+    _fsGet('texts', DEFAULT_TEXTS),
+    _fsGet('reviews', {}),
+  ]);
+  // 회원 목록 로드
+  let members = [];
+  try {
+    const snap = await window._fsGetDocs(window._fsCollection(window._db, 'members'));
+    snap.forEach(d => members.push(d.data()));
+  } catch(e) { console.warn('members load error:', e); }
+  _cache = { products, hero, news, texts, reviews, members };
+  initAdmin();
+}
+
+function getProducts()   { return _cache.products || DEFAULT_PRODUCTS; }
+function saveProducts(p) { _cache.products = p; _fsSave('products', p); }
+function getHeroSlides() { return _cache.hero || DEFAULT_HERO; }
+function saveHeroSlides(h) { _cache.hero = h; _fsSave('hero', h); }
+function getNewsItems()  { return _cache.news || DEFAULT_NEWS; }
+function saveNewsItems(n) { _cache.news = n; _fsSave('news', n); }
+function getTexts()      { return _cache.texts ? {...DEFAULT_TEXTS,..._cache.texts} : DEFAULT_TEXTS; }
+function saveTexts(t)    { _cache.texts = t; _fsSave('texts', t); }
+function getReviews()    { return _cache.reviews || {}; }
+function saveReviews(r)  { _cache.reviews = r; _fsSave('reviews', r); }
+function getAdminPw()    { return localStorage.getItem(ADMIN_PW_KEY) || DEFAULT_PW; }
+
+/* ============================================================
+   LOGIN
+   ============================================================ */
+function doLogin() {
+  const pw = document.getElementById('admin-pw').value;
+  if (pw === getAdminPw()) {
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('admin-app').style.display = 'block';
+    sessionStorage.setItem('lumiere_admin_auth','1');
+    preloadAdminData();
+  } else {
+    document.getElementById('login-error').style.display = 'block';
+    document.getElementById('admin-pw').value = '';
+  }
+}
+function doLogout() { sessionStorage.removeItem('lumiere_admin_auth'); location.reload(); }
+
+if (sessionStorage.getItem('lumiere_admin_auth') === '1') {
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('admin-app').style.display = 'block';
+}
+
+function initAdmin() {
+  refreshDashboard();
+  renderProds();
+  renderHeroEditor();
+  renderNewsEditor();
+  renderTextsEditor();
+  renderMembers();
+}
+
+// Firebase 준비 후 데이터 로드
+window.addEventListener('firebaseReady', () => {
+  if (sessionStorage.getItem('lumiere_admin_auth') === '1') preloadAdminData();
+});
+if (window._db && sessionStorage.getItem('lumiere_admin_auth') === '1') preloadAdminData();
+
+/* ============================================================
+   SECTION SWITCH
+   ============================================================ */
+function switchSection(name, el) {
+  document.querySelectorAll('.section').forEach(s => s.style.display = 'none');
+  document.querySelectorAll('.sidebar-item').forEach(s => s.classList.remove('active'));
+  const sec = document.getElementById('sec-' + name);
+  if (sec) { sec.style.display = 'block'; sec.classList.add('active'); }
+  if (el) el.classList.add('active');
+  if (name === 'dashboard') refreshDashboard();
+  if (name === 'members') renderMembers();
+  if (name === 'reviews') { populateReviewProdSelect(); renderReviews(); }
+}
+
+/* ============================================================
+   DASHBOARD
+   ============================================================ */
+function refreshDashboard() {
+  const products = getProducts();
+  const members  = _cache.members || [];
+  const stats = [
+    { label:'전체 제품', val: products.length, sub:'등록된 상품 수' },
+    { label:'이미지 등록', val: products.filter(p=>(p.images||[]).length>0||(p.image&&p.image.length>0)).length, sub:'이미지 있는 상품' },
+    { label:'회원 수', val: members.length, sub:'가입 완료 회원' },
+    { label:'저장소', val: 'Firestore', sub:'Firebase 클라우드' },
+  ];
+  const row = document.getElementById('stats-row');
+  if (row) row.innerHTML = stats.map(s=>`
+    <div class="stat-card"><div class="stat-label">${s.label}</div><div class="stat-val">${s.val}</div><div class="stat-sub">${s.sub}</div></div>`).join('');
+  const tbody = document.getElementById('storage-table');
+  const dataNames = ['products','hero','news','texts','members','reviews'];
+  const labelMap = {products:'제품 데이터',hero:'히어로 배너',news:'뉴스',texts:'텍스트',members:'회원 정보',reviews:'리뷰 데이터'};
+  if (tbody) tbody.innerHTML = dataNames.map(k=>{
+    const val = _cache[k];
+    const size = val ? (JSON.stringify(val).length/1024).toFixed(2)+' KB' : '-';
+    return `<tr><td>${labelMap[k]}</td><td><code style="font-size:.68rem;color:var(--muted)">lumiere/${k}</code></td><td>${size}</td><td>${val?'✅ 저장됨':'기본값 사용'}</td></tr>`;
+  }).join('');
+}
+
+/* ============================================================
+   PRODUCTS
+   ============================================================ */
+function renderProds() {
+  const prods = getProducts();
+  const tbody = document.getElementById('prod-tbody');
+  if (!tbody) return;
+  tbody.innerHTML = prods.map(p => {
+    const imgs = p.images || (p.image?[p.image]:[]);
+    const imgHtml = imgs[0]
+      ? `<div style="display:flex;gap:3px">${imgs.slice(0,3).map(src=>`<img src="${src}" style="width:44px;height:44px;object-fit:cover;border:1px solid var(--border)">`).join('')}</div>`
+      : `<div style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;font-size:1.5rem;border:1px solid var(--border);background:var(--bg)">${p.emoji||'🧴'}</div>`;
+    const reviews = (getReviews()[p.id]||[]);
+    const avgStar = reviews.length ? (reviews.reduce((s,r)=>s+r.star,0)/reviews.length).toFixed(1) : '-';
+    const hasDetail = p.detail && p.detail.length > 0;
+    return `<tr>
+      <td>${imgHtml}</td>
+      <td><strong>${p.name}</strong><br><span style="font-size:.65rem;color:var(--muted)">${p.sub}</span></td>
+      <td><span class="badge badge-rose">${p.cat}</span></td>
+      <td>₩${p.price.toLocaleString()}</td>
+      <td>${p.orig?'₩'+p.orig.toLocaleString():'-'}</td>
+      <td>${p.badge?`<span class="badge badge-green">${p.badge}</span>`:'<span class="badge badge-gray">없음</span>'}</td>
+      <td><span style="font-size:.72rem;color:var(--rose)">★ ${avgStar}</span><br><span style="font-size:.6rem;color:var(--muted)">${reviews.length}개</span></td>
+      <td><span style="font-size:.6rem;color:${hasDetail?'var(--success)':'var(--muted)'}">${hasDetail?'✅ 있음':'미작성'}</span></td>
+      <td><div style="display:flex;gap:.4rem">
+        <button class="action-btn secondary" onclick="editProd(${p.id})" style="padding:.35rem .7rem;font-size:.58rem">수정</button>
+        <button class="action-btn danger" onclick="deleteProd(${p.id})" style="padding:.35rem .7rem;font-size:.58rem">삭제</button>
+      </div></td>
+    </tr>`;
+  }).join('');
+}
+
+function switchProdTab(tab) {
+  document.getElementById('prod-tab-list').style.display = tab==='list'?'block':'none';
+  document.getElementById('prod-tab-add').style.display  = tab==='add'?'block':'none';
+  if (tab==='list') { renderProds(); resetProdForm(); }
+}
+
+function handleMultiImgUpload(input, slot) {
+  const file = input.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const data = e.target.result;
+    document.getElementById('p-img-'+slot).value = data;
+    const prev = document.getElementById('img-prev-'+slot);
+    prev.src = data;
+    document.getElementById('img-slot-'+slot).classList.add('has-image');
+  };
+  reader.readAsDataURL(file);
+}
+
+function removeSlotImg(e, slot) {
+  e.preventDefault(); e.stopPropagation();
+  document.getElementById('p-img-'+slot).value = '';
+  document.getElementById('img-prev-'+slot).src = '';
+  document.getElementById('img-slot-'+slot).classList.remove('has-image');
+}
+
+function resetProdForm() {
+  ['p-name','p-sub','p-price','p-orig','p-emoji','p-img-0','p-img-1','p-img-2','p-edit-id','p-detail'].forEach(id => {
+    const el = document.getElementById(id); if (el) el.value = '';
+  });
+  document.getElementById('p-badge').value = '';
+  document.getElementById('p-cat').value = '스킨케어';
+  document.getElementById('p-bg').value = '#FEF9F0';
+  [0,1,2].forEach(i => {
+    const prev = document.getElementById('img-prev-'+i);
+    if (prev) prev.src = '';
+    const slot = document.getElementById('img-slot-'+i);
+    if (slot) slot.classList.remove('has-image');
+  });
+  const ta = document.getElementById('p-detail');
+  const pv = document.getElementById('p-detail-preview');
+  if (ta) ta.style.display = 'block';
+  if (pv) pv.style.display = 'none';
+  document.querySelectorAll('.detail-tab-btn').forEach((b,i)=>b.classList.toggle('active',i===0));
+}
+
+function editProd(id) {
+  const p = getProducts().find(x => x.id === id);
+  if (!p) return;
+  document.getElementById('p-edit-id').value = id;
+  document.getElementById('p-name').value  = p.name;
+  document.getElementById('p-sub').value   = p.sub;
+  document.getElementById('p-cat').value   = p.cat;
+  document.getElementById('p-badge').value = p.badge || '';
+  document.getElementById('p-price').value = p.price;
+  document.getElementById('p-orig').value  = p.orig || '';
+  document.getElementById('p-emoji').value = p.emoji || '';
+  document.getElementById('p-bg').value    = p.bg || '#FEF9F0';
+  document.getElementById('p-detail').value = p.detail || '';
+  const imgs = p.images || (p.image ? [p.image] : []);
+  [0,1,2].forEach(i => {
+    const val = imgs[i] || '';
+    document.getElementById('p-img-'+i).value = val;
+    const prev = document.getElementById('img-prev-'+i);
+    const slot = document.getElementById('img-slot-'+i);
+    if (val) { prev.src = val; slot.classList.add('has-image'); }
+    else { prev.src = ''; slot.classList.remove('has-image'); }
+  });
+  switchProdTab('add');
+  showAToast('수정 모드 — 내용을 변경 후 저장하세요');
+}
+
+function saveProd() {
+  const name  = document.getElementById('p-name').value.trim();
+  const sub   = document.getElementById('p-sub').value.trim();
+  const price = parseInt(document.getElementById('p-price').value);
+  if (!name || !sub || isNaN(price)) { showAToast('필수 항목을 입력해주세요', true); return; }
+  const prods  = getProducts();
+  const editId = parseInt(document.getElementById('p-edit-id').value);
+  const imgs = [
+    document.getElementById('p-img-0').value,
+    document.getElementById('p-img-1').value,
+    document.getElementById('p-img-2').value,
+  ].filter(Boolean);
+  const prod = {
+    name, sub,
+    cat:    document.getElementById('p-cat').value,
+    badge:  document.getElementById('p-badge').value,
+    price,
+    orig:   parseInt(document.getElementById('p-orig').value) || 0,
+    emoji:  document.getElementById('p-emoji').value || '🧴',
+    bg:     document.getElementById('p-bg').value,
+    image:  imgs[0] || '',
+    images: imgs,
+    detail: document.getElementById('p-detail').value,
+  };
+  if (editId) {
+    const idx = prods.findIndex(p => p.id === editId);
+    if (idx > -1) prods[idx] = { ...prods[idx], ...prod };
+  } else {
+    prod.id = Date.now();
+    prods.push(prod);
+  }
+  saveProducts(prods);
+  showAToast(editId ? '제품이 수정되었습니다 ✅' : '제품이 추가되었습니다 ✅');
+  resetProdForm();
+  switchProdTab('list');
+  refreshDashboard();
+}
+
+function deleteProd(id) {
+  openModal('제품 삭제', '이 제품을 삭제하시겠습니까? 되돌릴 수 없습니다.', () => {
+    saveProducts(getProducts().filter(p => p.id !== id));
+    renderProds(); refreshDashboard();
+    showAToast('제품이 삭제되었습니다'); closeModal();
+  });
+}
+
+/* ============================================================
+   DETAIL EDITOR
+   ============================================================ */
+function switchDetailTab(tab, btn) {
+  document.querySelectorAll('.detail-tab-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  const ta = document.getElementById('p-detail');
+  const pv = document.getElementById('p-detail-preview');
+  if (tab === 'preview') {
+    pv.innerHTML = ta.value || '<span style="color:var(--muted);font-size:.75rem">내용이 없습니다</span>';
+    pv.style.display = 'block'; ta.style.display = 'none';
+  } else { pv.style.display = 'none'; ta.style.display = 'block'; ta.focus(); }
+}
+
+function insertDetailTag(type) {
+  const ta = document.getElementById('p-detail');
+  ta.style.display = 'block';
+  document.getElementById('p-detail-preview').style.display = 'none';
+  document.querySelectorAll('.detail-tab-btn').forEach((b,i)=>b.classList.toggle('active',i===0));
+  const start = ta.selectionStart, end = ta.selectionEnd;
+  const sel = ta.value.substring(start, end);
+  let insert = '';
+  if (type==='h3')      insert=`<h3>${sel||'제목'}</h3>`;
+  else if(type==='h4')  insert=`<h4>${sel||'소제목'}</h4>`;
+  else if(type==='p')   insert=`<p>${sel||'내용을 입력하세요'}</p>`;
+  else if(type==='ul-li') insert=`<ul>\n  <li>${sel||'항목 1'}</li>\n  <li>항목 2</li>\n</ul>`;
+  else if(type==='strong') insert=`<strong>${sel||'강조 텍스트'}</strong>`;
+  else if(type==='hr')  insert=`<hr>`;
+  ta.value = ta.value.substring(0,start)+insert+ta.value.substring(end);
+  ta.selectionStart = ta.selectionEnd = start+insert.length;
+  ta.focus();
+}
+
+function insertDetailSnippet(type) {
+  const ta = document.getElementById('p-detail');
+  ta.style.display='block';
+  document.getElementById('p-detail-preview').style.display='none';
+  document.querySelectorAll('.detail-tab-btn').forEach((b,i)=>b.classList.toggle('active',i===0));
+  let snippet = '';
+  if (type==='ingredients') {
+    snippet=`\n<h3>주요 성분</h3>\n<ul>\n  <li><strong>히알루론산</strong> — 피부 속 수분을 72시간 붙잡아줍니다</li>\n  <li><strong>나이아신아마이드</strong> — 모공 케어 및 피부 톤 균일화</li>\n  <li><strong>판테놀</strong> — 자극받은 피부 진정 효과</li>\n</ul>\n<hr>\n<p style="font-size:.85em;color:#888">전성분: 정제수, 부틸렌글라이콜, 글리세린...</p>\n`;
+  } else if (type==='howto') {
+    snippet=`\n<h3>사용 방법</h3>\n<ol>\n  <li>클렌징 후 스킨케어 첫 단계에 사용하세요</li>\n  <li>적당량을 덜어 손 위에서 체온으로 녹여줍니다</li>\n  <li>얼굴 전체에 고르게 펴 발라주세요</li>\n  <li>가볍게 두드려 흡수시켜 마무리합니다</li>\n</ol>\n`;
+  }
+  const pos = ta.selectionStart;
+  ta.value = ta.value.substring(0,pos)+snippet+ta.value.substring(pos);
+  ta.focus();
+}
+
+/* ============================================================
+   HERO EDITOR
+   ============================================================ */
+function renderHeroEditor() {
+  const slides = getHeroSlides();
+  const wrap = document.getElementById('hero-slides-editor');
+  if (!wrap) return;
+  wrap.innerHTML = slides.map((s,i)=>`
+    <div class="slide-card" id="hslide-${i}">
+      <div class="slide-card-header">
+        <span class="slide-card-title">슬라이드 ${i+1}</span>
+        <button class="action-btn danger" onclick="removeHeroSlide(${i})" style="padding:.3rem .7rem;font-size:.58rem">삭제</button>
+      </div>
+      <div class="form-grid">
+        <div class="form-group"><label>태그 라인</label><input id="hs-tag-${i}" value="${s.tag||''}"></div>
+        <div class="form-group"><label>이모지</label><input id="hs-emoji-${i}" value="${s.emoji||''}" maxlength="4"></div>
+        <div class="form-group" style="grid-column:span 2"><label>제목 (HTML 허용: &lt;em&gt;, &lt;br&gt;)</label><input id="hs-title-${i}" value="${(s.title||'').replace(/"/g,'&quot;')}"></div>
+        <div class="form-group" style="grid-column:span 2"><label>설명</label><input id="hs-desc-${i}" value="${(s.desc||'').replace(/"/g,'&quot;')}"></div>
+      </div>
+      <div class="form-group" style="margin-top:.5rem">
+        <label>슬라이드 이미지 (없으면 이모지 사용)</label>
+        <div class="img-upload-area" style="margin-top:.4rem">
+          <input type="file" accept="image/*" onchange="handleHeroImg(this,${i})">
+          ${s.image?`<img src="${s.image}" class="img-preview" id="hs-prev-${i}">`:`<img id="hs-prev-${i}" class="img-preview" style="display:none">`}
+          <span class="img-upload-label">${s.image?'✅ 이미지 있음 · 교체 가능':'🖼️ 클릭하여 이미지 업로드'}</span>
+        </div>
+        <input type="hidden" id="hs-img-${i}" value="${s.image||''}">
+      </div>
+    </div>`).join('');
+}
+
+function handleHeroImg(input,i) {
+  const file=input.files[0]; if(!file) return;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    document.getElementById('hs-img-'+i).value=e.target.result;
+    const prev=document.getElementById('hs-prev-'+i);
+    prev.src=e.target.result; prev.style.display='block';
+  };
+  reader.readAsDataURL(file);
+}
+
+function addHeroSlide() {
+  const slides=getHeroSlides();
+  slides.push({tag:'New Slide',title:'새 슬라이드<br>제목',desc:'설명을 입력하세요',emoji:'🌸',bg:'radial-gradient(135deg,#1A1614,#2D2926)',image:''});
+  saveHeroSlides(slides); renderHeroEditor();
+}
+
+function removeHeroSlide(i) {
+  const slides=getHeroSlides();
+  if(slides.length<=1){showAToast('슬라이드는 최소 1개 필요합니다',true);return;}
+  slides.splice(i,1); saveHeroSlides(slides); renderHeroEditor();
+}
+
+function saveHero() {
+  const slides=getHeroSlides();
+  slides.forEach((_,i)=>{
+    slides[i].tag  =document.getElementById('hs-tag-'+i)?.value||'';
+    slides[i].title=document.getElementById('hs-title-'+i)?.value||'';
+    slides[i].desc =document.getElementById('hs-desc-'+i)?.value||'';
+    slides[i].emoji=document.getElementById('hs-emoji-'+i)?.value||'';
+    slides[i].image=document.getElementById('hs-img-'+i)?.value||'';
+  });
+  saveHeroSlides(slides);
+  showAToast('히어로 배너가 저장되었습니다 ✅');
+}
+
+/* ============================================================
+   NEWS EDITOR
+   ============================================================ */
+function renderNewsEditor() {
+  const news=getNewsItems();
+  const wrap=document.getElementById('news-editor');
+  if(!wrap) return;
+  wrap.innerHTML=news.map((n,i)=>`
+    <div class="slide-card">
+      <div class="slide-card-header">
+        <span class="slide-card-title">뉴스 ${i+1}</span>
+        <button class="action-btn danger" onclick="removeNews(${i})" style="padding:.3rem .7rem;font-size:.58rem">삭제</button>
+      </div>
+      <div class="form-grid">
+        <div class="form-group"><label>태그</label><input id="nw-tag-${i}" value="${n.tag||''}"></div>
+        <div class="form-group"><label>날짜</label><input id="nw-date-${i}" value="${n.date||''}"></div>
+        <div class="form-group"><label>이모지</label><input id="nw-emoji-${i}" value="${n.emoji||''}" maxlength="4"></div>
+        <div class="form-group" style="grid-column:span 2"><label>제목</label><input id="nw-title-${i}" value="${(n.title||'').replace(/"/g,'&quot;')}"></div>
+      </div>
+      <div class="form-group" style="margin-top:.5rem">
+        <label>뉴스 이미지 (선택)</label>
+        <div class="img-upload-area" style="margin-top:.4rem">
+          <input type="file" accept="image/*" onchange="handleNewsImg(this,${i})">
+          ${n.image?`<img src="${n.image}" class="img-preview" id="nw-prev-${i}">`:`<img id="nw-prev-${i}" class="img-preview" style="display:none">`}
+          <span class="img-upload-label">${n.image?'✅ 이미지 있음':'🖼️ 이미지 업로드 (선택)'}</span>
+        </div>
+        <input type="hidden" id="nw-img-${i}" value="${n.image||''}">
+      </div>
+    </div>`).join('');
+}
+
+function handleNewsImg(input,i){
+  const file=input.files[0];if(!file)return;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    document.getElementById('nw-img-'+i).value=e.target.result;
+    const prev=document.getElementById('nw-prev-'+i);
+    prev.src=e.target.result;prev.style.display='block';
+  };
+  reader.readAsDataURL(file);
+}
+
+function addNewsItem(){
+  const news=getNewsItems();
+  news.push({tag:'새소식',date:'2025.01.01',title:'새 뉴스 제목을 입력하세요',emoji:'📰',image:''});
+  saveNewsItems(news);renderNewsEditor();
+}
+
+function removeNews(i){
+  const news=getNewsItems();news.splice(i,1);saveNewsItems(news);renderNewsEditor();
+}
+
+function saveNews(){
+  const news=getNewsItems();
+  news.forEach((_,i)=>{
+    news[i].tag  =document.getElementById('nw-tag-'+i)?.value||'';
+    news[i].date =document.getElementById('nw-date-'+i)?.value||'';
+    news[i].title=document.getElementById('nw-title-'+i)?.value||'';
+    news[i].emoji=document.getElementById('nw-emoji-'+i)?.value||'';
+    news[i].image=document.getElementById('nw-img-'+i)?.value||'';
+  });
+  saveNewsItems(news);showAToast('뉴스가 저장되었습니다 ✅');
+}
+
+/* ============================================================
+   TEXTS EDITOR
+   ============================================================ */
+const TEXT_GROUPS = {
+  main:[['txt-bestseller-tag','베스트셀러 태그'],['txt-bestseller-title','베스트셀러 제목'],['txt-bestseller-sub','베스트셀러 소개']],
+  cur:[['txt-curation-tag','큐레이션 태그'],['txt-curation-title','큐레이션 제목'],['txt-curation-body','큐레이션 본문']],
+  footer:[['txt-footer-desc','브랜드 소개'],['txt-footer-biz','사업자 정보'],['txt-footer-tel','전화번호'],['txt-footer-email','이메일']],
+  marquee:[['txt-marquee','마퀴 텍스트 (·로 구분)']],
+};
+
+function renderTextsEditor(){
+  const texts=getTexts();
+  Object.keys(TEXT_GROUPS).forEach(group=>{
+    const wrap=document.getElementById('texts-editor-'+group);
+    if(!wrap) return;
+    wrap.innerHTML=TEXT_GROUPS[group].map(([key,label])=>`
+      <div class="text-edit-row">
+        <span class="text-edit-key">${label}</span>
+        <div class="text-edit-val">
+          ${key.includes('body')||key.includes('desc')||key.includes('biz')||key.includes('marquee')
+            ?`<textarea id="te-${key}" rows="3">${texts[key]||''}</textarea>`
+            :`<input id="te-${key}" value="${(texts[key]||'').replace(/"/g,'&quot;')}">`}
+        </div>
+      </div>`).join('');
+  });
+}
+
+function saveTextsAdmin(){
+  const texts=getTexts();
+  Object.values(TEXT_GROUPS).flat().forEach(([key])=>{
+    const el=document.getElementById('te-'+key);
+    if(el) texts[key]=el.value;
+  });
+  saveTexts(texts);showAToast('텍스트가 저장되었습니다 ✅');
+}
+
+/* ============================================================
+   MEMBERS
+   ============================================================ */
+function renderMembers(){
+  const members = _cache.members || [];
+  const tbody=document.getElementById('members-tbody');
+  const count=document.getElementById('member-count');
+  if(count) count.textContent=`총 ${members.length}명`;
+  if(!tbody) return;
+  tbody.innerHTML=members.length===0
+    ?'<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:2rem">가입된 회원이 없습니다</td></tr>'
+    :members.map((m,i)=>`<tr>
+      <td><strong>${m.name||'-'}</strong></td>
+      <td>${m.email}</td>
+      <td><span class="member-chip">${m.skin||'미선택'}</span></td>
+      <td>${m.joinDate?new Date(m.joinDate).toLocaleDateString('ko-KR'):'-'}</td>
+      <td>${m.marketing?'✅':'✕'}</td>
+      <td><button class="action-btn danger" onclick="deleteMember('${m.email}')" style="padding:.3rem .65rem;font-size:.58rem">삭제</button></td>
+    </tr>`).join('');
+}
+
+async function deleteMember(email){
+  openModal('회원 삭제','이 회원을 삭제하시겠습니까?', async ()=>{
+    try {
+      const key = email.replace(/\./g,'_');
+      await window._fsDeleteDoc(window._fsDoc(window._db, 'members', key));
+      _cache.members = (_cache.members||[]).filter(m=>m.email!==email);
+      renderMembers(); showAToast('회원이 삭제되었습니다'); closeModal();
+    } catch(e) { showAToast('삭제 중 오류가 발생했습니다', true); }
+  });
+}
+
+async function clearMembers(){
+  openModal('전체 회원 삭제','모든 회원 데이터를 삭제하시겠습니까?', async ()=>{
+    try {
+      const snap = await window._fsGetDocs(window._fsCollection(window._db, 'members'));
+      await Promise.all(snap.docs.map(d => window._fsDeleteDoc(d.ref)));
+      _cache.members = [];
+      renderMembers(); showAToast('전체 회원 데이터가 삭제되었습니다'); closeModal();
+    } catch(e) { showAToast('삭제 중 오류가 발생했습니다', true); }
+  });
+}
+
+/* ============================================================
+   SETTINGS
+   ============================================================ */
+function changeAdminPw(){
+  const cur=document.getElementById('s-cur-pw').value;
+  const nw=document.getElementById('s-new-pw').value;
+  const nw2=document.getElementById('s-new-pw2').value;
+  if(cur!==getAdminPw()){showAToast('현재 비밀번호가 올바르지 않습니다',true);return;}
+  if(!nw||nw.length<4){showAToast('새 비밀번호는 4자 이상이어야 합니다',true);return;}
+  if(nw!==nw2){showAToast('새 비밀번호가 일치하지 않습니다',true);return;}
+  localStorage.setItem(ADMIN_PW_KEY,nw);
+  ['s-cur-pw','s-new-pw','s-new-pw2'].forEach(id=>document.getElementById(id).value='');
+  showAToast('비밀번호가 변경되었습니다 ✅');
+}
+
+function exportData(){
+  const data={products:getProducts(),hero:getHeroSlides(),news:getNewsItems(),texts:getTexts(),exported:new Date().toISOString()};
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download='lumiere-data-'+Date.now()+'.json';a.click();
+  showAToast('데이터를 내보냈습니다 💾');
+}
+
+function importData(input){
+  const file=input.files[0];if(!file) return;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    try{
+      const data=JSON.parse(e.target.result);
+      if(data.products) saveProducts(data.products);
+      if(data.hero) saveHeroSlides(data.hero);
+      if(data.news) saveNewsItems(data.news);
+      if(data.texts) saveTexts(data.texts);
+      showAToast('데이터를 가져왔습니다 ✅');
+      renderProds();renderHeroEditor();renderNewsEditor();renderTextsEditor();refreshDashboard();
+    }catch(err){showAToast('JSON 파일 형식이 올바르지 않습니다',true);}
+  };
+  reader.readAsText(file);
+}
+
+function resetAllData(){
+  openModal('전체 초기화','모든 커스텀 데이터를 삭제하고 기본값으로 돌아갑니다. 계속하시겠습니까?', async ()=>{
+    await Promise.all(['products','hero','news','texts','reviews'].map(k=>_fsSave(k, null)));
+    _cache = { products:null, hero:null, news:null, texts:null, reviews:null, members:[] };
+    showAToast('전체 초기화 완료'); closeModal(); initAdmin();
+  });
+}
+
+/* ============================================================
+   REVIEWS
+   ============================================================ */
+let currentRvStar = 5;
+
+function populateReviewProdSelect(){
+  const sel=document.getElementById('review-prod-select');
+  if(!sel) return;
+  const prods=getProducts();
+  const cur=sel.value;
+  sel.innerHTML='<option value="">— 제품 선택 —</option>'+
+    prods.map(p=>`<option value="${p.id}" ${String(p.id)===String(cur)?'selected':''}>${p.name}</option>`).join('');
+}
+
+function renderReviews(){
+  const sel=document.getElementById('review-prod-select');
+  const prodId=sel?sel.value:'';
+  const listEl=document.getElementById('review-list');
+  const statsEl=document.getElementById('review-stats-wrap');
+  const emptyEl=document.getElementById('review-empty');
+  if(!prodId){
+    if(listEl) listEl.innerHTML='';
+    if(statsEl) statsEl.style.display='none';
+    if(emptyEl) emptyEl.style.display='block';
+    return;
+  }
+  if(emptyEl) emptyEl.style.display='none';
+  if(statsEl) statsEl.style.display='block';
+  const allReviews=getReviews();
+  const reviews=allReviews[prodId]||[];
+  const avg=reviews.length?(reviews.reduce((s,r)=>s+r.star,0)/reviews.length):0;
+  document.getElementById('rv-avg-score').textContent=avg.toFixed(1);
+  document.getElementById('rv-avg-stars').textContent='★'.repeat(Math.round(avg))+'☆'.repeat(5-Math.round(avg));
+  document.getElementById('rv-avg-count').textContent=`리뷰 ${reviews.length}개`;
+  const bars=document.getElementById('rv-bar-chart');
+  if(bars) bars.innerHTML=[5,4,3,2,1].map(n=>{
+    const cnt=reviews.filter(r=>r.star===n).length;
+    const pct=reviews.length?Math.round(cnt/reviews.length*100):0;
+    return `<div class="review-bar-row"><span class="review-bar-label">${n}★</span><div class="review-bar-bg"><div class="review-bar-fill" style="width:${pct}%"></div></div><span class="review-bar-count">${cnt}</span></div>`;
+  }).join('');
+  if(!listEl) return;
+  if(!reviews.length){listEl.innerHTML='<div style="text-align:center;padding:2rem;color:var(--muted);font-size:.75rem">이 제품의 리뷰가 없습니다. 첫 리뷰를 추가해보세요.</div>';return;}
+  listEl.innerHTML=reviews.map((rv,i)=>`
+    <div class="review-card">
+      <div class="review-card-header">
+        <div><div class="review-card-name">${rv.name||'익명'}</div><div class="review-card-date">${rv.date||''}</div></div>
+        <div style="display:flex;gap:.4rem">
+          <button class="action-btn secondary" onclick="editReview(${i})" style="padding:.3rem .65rem;font-size:.58rem">수정</button>
+          <button class="action-btn danger" onclick="deleteReview(${i})" style="padding:.3rem .65rem;font-size:.58rem">삭제</button>
+        </div>
+      </div>
+      <div class="review-card-stars">${'★'.repeat(rv.star)}${'☆'.repeat(5-rv.star)} <span style="font-size:.72rem;color:var(--muted);margin-left:.3rem">${rv.star}.0</span></div>
+      <div class="review-card-text">${rv.text||''}</div>
+    </div>`).join('');
+}
+
+function setReviewStar(n){
+  currentRvStar=n;
+  document.querySelectorAll('#rv-star-input .s').forEach((s,i)=>s.classList.toggle('on',i<n));
+}
+
+function openAddReviewForm(){
+  const prodId=document.getElementById('review-prod-select')?.value;
+  if(!prodId){showAToast('먼저 제품을 선택해주세요',true);return;}
+  resetReviewForm();
+  document.getElementById('add-review-form').style.display='block';
+  document.getElementById('add-review-form').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+function closeAddReviewForm(){
+  document.getElementById('add-review-form').style.display='none';resetReviewForm();
+}
+
+function resetReviewForm(){
+  document.getElementById('rv-name').value='';
+  document.getElementById('rv-date').value=new Date().toLocaleDateString('ko-KR');
+  document.getElementById('rv-text').value='';
+  document.getElementById('rv-edit-idx').value='';
+  currentRvStar=5;setReviewStar(5);
+}
+
+function editReview(idx){
+  const prodId=document.getElementById('review-prod-select')?.value;
+  if(!prodId) return;
+  const rv=(getReviews()[prodId]||[])[idx];if(!rv) return;
+  document.getElementById('rv-name').value=rv.name||'';
+  document.getElementById('rv-date').value=rv.date||'';
+  document.getElementById('rv-text').value=rv.text||'';
+  document.getElementById('rv-edit-idx').value=idx;
+  setReviewStar(rv.star||5);
+  document.getElementById('add-review-form').style.display='block';
+  document.getElementById('add-review-form').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+function saveReview(){
+  const prodId=document.getElementById('review-prod-select')?.value;
+  if(!prodId){showAToast('제품을 선택해주세요',true);return;}
+  const name=document.getElementById('rv-name').value.trim()||'익명';
+  const date=document.getElementById('rv-date').value.trim()||new Date().toLocaleDateString('ko-KR');
+  const text=document.getElementById('rv-text').value.trim();
+  if(!text){showAToast('리뷰 내용을 입력해주세요',true);return;}
+  const allReviews=getReviews();
+  if(!allReviews[prodId]) allReviews[prodId]=[];
+  const editIdx=document.getElementById('rv-edit-idx').value;
+  const rv={name,date,text,star:currentRvStar};
+  if(editIdx!==''){allReviews[prodId][parseInt(editIdx)]=rv;showAToast('리뷰가 수정되었습니다 ✅');}
+  else{allReviews[prodId].push(rv);showAToast('리뷰가 추가되었습니다 ✅');}
+  saveReviews(allReviews);closeAddReviewForm();renderReviews();
+}
+
+function deleteReview(idx){
+  const prodId=document.getElementById('review-prod-select')?.value;if(!prodId)return;
+  openModal('리뷰 삭제','이 리뷰를 삭제하시겠습니까?',()=>{
+    const allReviews=getReviews();
+    if(allReviews[prodId]) allReviews[prodId].splice(idx,1);
+    saveReviews(allReviews);renderReviews();showAToast('리뷰가 삭제되었습니다');closeModal();
+  });
+}
+
+/* ============================================================
+   MODAL & TOAST
+   ============================================================ */
+function openModal(title,body,cb){
+  document.getElementById('modal-title').textContent=title;
+  document.getElementById('modal-body').textContent=body;
+  document.getElementById('modal-overlay').classList.add('open');
+  document.getElementById('modal-confirm').onclick=cb;
+}
+function closeModal(){document.getElementById('modal-overlay').classList.remove('open');}
+
+let aToastTimer;
+function showAToast(msg,isErr){
+  const t=document.getElementById('a-toast');
+  t.textContent=msg;
+  t.style.borderLeftColor=isErr?'var(--danger)':'var(--rose)';
+  t.classList.add('show');
+  clearTimeout(aToastTimer);
+  aToastTimer=setTimeout(()=>t.classList.remove('show'),3200);
+}
+
+document.getElementById('admin-pw').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin();});
+</script>
+</body>
+</html>
